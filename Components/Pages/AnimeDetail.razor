@@ -1,0 +1,104 @@
+@page "/detail/{Slug}"
+@using MauiKanataNime.Models
+@using MauiKanataNime.Services
+@inject AnimeService AnimeSvc
+@inject NavigationManager Nav
+
+@if (detail == null)
+{
+    <div class="flex items-center justify-center h-[60vh]">
+        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#007aff]"></div>
+    </div>
+}
+else
+{
+    <div class="space-y-10 animate-in fade-in duration-500 pb-20">
+        <!-- Back Button -->
+        <button @onclick="GoBack" class="flex items-center space-x-2 text-gray-500 hover:text-[#007aff] transition-colors group">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5 transform group-hover:-translate-x-1 transition-transform">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+            <span class="font-bold text-sm">Back</span>
+        </button>
+
+        <!-- Header Section -->
+        <div class="flex flex-col md:flex-row gap-10">
+            <div class="flex-shrink-0">
+                <img src="@detail.Thumbnail" class="w-64 h-96 object-cover rounded-[2.5rem] shadow-2xl border border-black/5" />
+            </div>
+            <div class="flex-1 space-y-6">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (var genre in detail.Genres)
+                        {
+                            <span class="px-3 py-1 rounded-full bg-[#007aff]/5 text-[#007aff] text-[10px] font-black border border-[#007aff]/10">@genre.ToUpper()</span>
+                        }
+                    </div>
+                    <h1 class="text-4xl font-black text-[#1d1d1f] tracking-tight">@detail.Title</h1>
+                    <p class="text-gray-400 font-medium italic">@detail.JapaneseTitle</p>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 py-4 border-y border-black/5">
+                    <div class="space-y-1">
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Rating</p>
+                        <p class="font-bold text-[#1d1d1f]">⭐ @detail.Rating</p>
+                    </div>
+                    <div class="space-y-1">
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</p>
+                        <p class="font-bold text-[#1d1d1f]">@detail.Status</p>
+                    </div>
+                    <div class="space-y-1">
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Type</p>
+                        <p class="font-bold text-[#1d1d1f]">@detail.Type</p>
+                    </div>
+                    <div class="space-y-1">
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Episodes</p>
+                        <p class="font-bold text-[#1d1d1f]">@detail.TotalEpisodes</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <h3 class="text-lg font-black text-[#1d1d1f]">Synopsis</h3>
+                    <p class="text-gray-600 leading-relaxed text-sm">@detail.Synopsis</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Episodes List -->
+        <div class="space-y-6">
+            <h2 class="text-2xl font-black text-[#1d1d1f]">Episodes List</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach (var ep in detail.Episodes)
+                {
+                    <div @onclick="() => Watch(ep.Id)" class="group flex items-center justify-between p-4 rounded-2xl bg-white border border-black/5 shadow-sm hover:shadow-md hover:border-[#007aff]/30 transition-all cursor-pointer">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-10 h-10 rounded-xl bg-[#007aff]/10 flex items-center justify-center text-[#007aff] font-black group-hover:bg-[#007aff] group-hover:text-white transition-colors">
+                                @ep.Number
+                            </div>
+                            <div class="space-y-0.5">
+                                <h4 class="text-sm font-bold text-[#1d1d1f] line-clamp-1">Episode @ep.Number</h4>
+                                <p class="text-[10px] text-gray-400 font-medium">@ep.Date</p>
+                            </div>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 text-gray-300 group-hover:text-[#007aff] transition-colors">
+                          <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private AnimeDetailModel? detail;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        detail = await AnimeSvc.ScrapeDetailAsync(Slug);
+    }
+
+    private void GoBack() => Nav.NavigateTo("/");
+    private void Watch(string epSlug) => Nav.NavigateTo($"/watch/{epSlug}");
+}

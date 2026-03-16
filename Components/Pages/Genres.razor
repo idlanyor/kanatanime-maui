@@ -1,0 +1,41 @@
+@page "/genres"
+@using MauiKanataNime.Models
+@using MauiKanataNime.Services
+@inject AnimeService AnimeSvc
+@inject NavigationManager Nav
+
+<div class="space-y-10 pb-20 animate-in fade-in duration-500">
+    <h1 class="text-3xl font-black text-[#1d1d1f] tracking-tight flex items-center gap-3">
+        <span class="w-2 h-8 bg-blue-500 rounded-full"></span>
+        Anime Genres
+    </h1>
+
+    @if (genres == null)
+    {
+        <div class="flex flex-wrap gap-4">
+            @for(int i=0; i<30; i++) { <div class="w-24 h-10 rounded-xl bg-white animate-pulse border border-black/5 shadow-sm"></div> }
+        </div>
+    }
+    else
+    {
+        <div class="flex flex-wrap gap-4">
+            @foreach (var genre in genres)
+            {
+                <button @onclick="() => GoToGenre(genre.id)" class="px-6 py-3 rounded-2xl bg-white border border-black/5 text-[#1d1d1f] font-bold text-sm hover:bg-blue-500 hover:text-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/30 transition-all transform active:scale-95 shadow-sm">
+                    @genre.name
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<(string id, string name)>? genres;
+
+    protected override async Task OnInitializedAsync()
+    {
+        genres = await AnimeSvc.ScrapeGenreListAsync();
+    }
+
+    private void GoToGenre(string id) => Nav.NavigateTo($"/genres/{id}");
+}

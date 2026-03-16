@@ -1,0 +1,119 @@
+@page "/search"
+@using MauiKanataNime.Models
+@using MauiKanataNime.Services
+@inject AnimeService AnimeSvc
+@inject NavigationManager Nav
+
+<div class="space-y-10 pb-20 animate-in fade-in duration-500">
+    <div class="flex flex-col gap-2">
+        <h1 class="text-3xl font-black text-[#1d1d1f] tracking-tight flex items-center gap-3">
+            <span class="w-2 h-8 bg-[#007aff] rounded-full"></span>
+            Find Your Anime
+        </h1>
+        <p class="text-gray-400 text-sm font-medium">Search across thousands of anime titles, movies, and series.</p>
+    </div>
+
+    <!-- Massive Search Bar (macOS Style) -->
+    <div class="max-w-3xl">
+        <div class="relative group">
+            <div class="absolute inset-0 bg-[#007aff]/10 blur-2xl opacity-0 group-focus-within:opacity-100 transition-opacity"></div>
+            <div class="relative flex items-center bg-white border border-black/10 rounded-[2rem] p-2 shadow-sm group-focus-within:border-[#007aff]/50 transition-all backdrop-blur-sm ring-4 ring-transparent group-focus-within:ring-[#007aff]/5">
+                <span class="pl-6 text-gray-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </span>
+                <input type="text" 
+                       class="w-full bg-transparent border-none text-[#1d1d1f] px-6 py-4 focus:outline-none placeholder-gray-400 text-lg font-medium"
+                       placeholder="Enter anime title..."
+                       @bind="searchQuery"
+                       @bind:event="oninput"
+                       @onkeyup="HandleKeyUp" />
+                <button class="px-10 py-4 bg-[#007aff] hover:bg-blue-600 text-white font-black rounded-[1.5rem] transition-all shadow-lg shadow-blue-500/20 transform active:scale-95"
+                        @onclick="PerformSearch">
+                    Search
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Results Grid -->
+    <div class="space-y-8 pt-4">
+        @if (isSearching)
+        {
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-10">
+                @for(int i=0; i<12; i++) { <div class="aspect-[2/3] rounded-[2rem] bg-white animate-pulse border border-black/5 shadow-sm"></div> }
+            </div>
+        }
+        else if (results != null)
+        {
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-[#1d1d1f]">Found @results.Count results</h2>
+                <button @onclick="Clear" class="text-xs font-bold text-gray-400 hover:text-red-500 transition-colors">CLEAR RESULTS</button>
+            </div>
+
+            @if (!results.Any())
+            {
+                <div class="p-20 text-center rounded-[3rem] bg-white border border-black/5 shadow-sm">
+                    <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-10 h-10"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+                    </div>
+                    <p class="text-gray-400 font-bold">No anime found. Try different keywords.</p>
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-10">
+                    @foreach (var anime in results)
+                    {
+                        <div class="group cursor-pointer" @onclick="() => GoToDetail(anime.Id)">
+                            <div class="relative aspect-[2/3] rounded-[2rem] overflow-hidden border border-black/5 bg-white shadow-sm group-hover:shadow-2xl group-hover:shadow-[#007aff]/20 transition-all duration-500 transform group-hover:-translate-y-2">
+                                <img src="@anime.Thumbnail" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            </div>
+                            <div class="mt-4 px-2 space-y-1">
+                                <h3 class="text-sm font-bold text-[#1d1d1f] group-hover:text-[#007aff] transition-colors line-clamp-2">@anime.Title</h3>
+                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Anime</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <!-- Empty State / Suggestions -->
+            <div class="p-20 text-center rounded-[3rem] bg-[#007aff]/5 border border-[#007aff]/10 border-dashed">
+                <p class="text-[#007aff] font-bold opacity-60 italic">Start typing above to discover your next favorite anime.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private string searchQuery = "";
+    private List<AnimeItem>? results;
+    private bool isSearching = false;
+
+    private async Task PerformSearch()
+    {
+        if (string.IsNullOrWhiteSpace(searchQuery)) return;
+        
+        isSearching = true;
+        results = await AnimeSvc.ScrapeSearchAsync(searchQuery);
+        isSearching = false;
+    }
+
+    private async Task HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await PerformSearch();
+    }
+
+    private void Clear()
+    {
+        searchQuery = "";
+        results = null;
+    }
+
+    private void GoToDetail(string id) => Nav.NavigateTo($"/detail/{id}");
+}
